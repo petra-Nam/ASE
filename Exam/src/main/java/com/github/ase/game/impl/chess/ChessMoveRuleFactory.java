@@ -113,7 +113,7 @@ class PawnRule implements MoveRule {
     }
 }
 
-/** Factory Method: maps type string to MoveRule instance. */
+/** Maps a piece type string to its movement rule. */
 public class ChessMoveRuleFactory {
     public static MoveRule forType(String type) {
         return switch (type) {

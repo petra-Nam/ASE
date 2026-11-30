@@ -10,9 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Implements BoardModel using the Strategy pattern.
- * ChessStrategy and CheckersStrategy are injected via setup(Game).
- * Adding a third game = adding a new GameStrategy. No changes here (OCP).
+ * BoardModel implementation for Chess and Checkers.
+ * Each game's rules live in a separate GameStrategy — swapping the strategy
+ * switches the entire game without touching this class.
  */
 public class GameBoardModel implements BoardModel {
 
@@ -22,13 +22,14 @@ public class GameBoardModel implements BoardModel {
     private Square       selected;
     private List<Move>   legalCache;
     private List<String> moveHistory;
-    private final List<Move> fullMoves = new ArrayList<>();
+    private List<Move>   fullMoves;
     private boolean      gameOver;
     private String       status;
 
     public GameBoardModel() {
         this.board       = new Board();
         this.moveHistory = new ArrayList<>();
+        this.fullMoves   = new ArrayList<>();
         this.legalCache  = new ArrayList<>();
         this.status      = "";
     }
@@ -49,7 +50,7 @@ public class GameBoardModel implements BoardModel {
         selected     = null;
         legalCache   = new ArrayList<>();
         moveHistory  = new ArrayList<>();
-        fullMoves.clear();
+        fullMoves    = new ArrayList<>();
         gameOver     = false;
         status       = strategy.playerName(currentColor) + " to move";
     }
@@ -104,13 +105,15 @@ public class GameBoardModel implements BoardModel {
         int idx = moveHistory.indexOf(moveId);
         if (idx < 0) return;
 
+        // Replay from scratch to the chosen move, then truncate history so
+        // any new move the user makes continues from this point cleanly.
         board = new Board();
         strategy.setup(board);
         currentColor = strategy.startingColor();
         gameOver     = false;
 
-        for (int i = 0; i <= idx && i < fullMoves.size(); i++) {
-            Move m = fullMoves.get(i);
+        List<Move> movesToReplay = new ArrayList<>(fullMoves.subList(0, idx + 1));
+        for (Move m : movesToReplay) {
             strategy.applyMove(m, board);
             if (strategy.isGameOver(board, currentColor)) {
                 gameOver = true;
@@ -118,6 +121,10 @@ public class GameBoardModel implements BoardModel {
             }
             currentColor = currentColor.opponent();
         }
+
+        // Truncate so playing a new move after replay doesn't corrupt history
+        moveHistory = new ArrayList<>(moveHistory.subList(0, idx + 1));
+        fullMoves   = movesToReplay;
 
         if (!gameOver) {
             status = buildStatus(currentColor);

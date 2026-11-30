@@ -11,12 +11,6 @@ public final class Board {
     public void  remove(Square sq)            { pieces.remove(sq); }
     public boolean isEmpty(Square sq)         { return !pieces.containsKey(sq); }
 
-    public Board copy() {
-        Board b = new Board();
-        b.pieces.putAll(this.pieces);
-        return b;
-    }
-
     /** Count pieces of a given color. */
     public int count(Color color) {
         int n = 0;

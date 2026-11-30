@@ -153,29 +153,14 @@ class CheckersBoardModelTest {
         }
 
         @Test
-        @DisplayName("Jump is blocked when landing square is occupied")
-        void jump_blockedByOccupiedLandingSquare() {
-            // Light (5,0)->(4,1), Dark (2,3)->(3,2)
-            // Light at (4,1) with dark at (3,2): jump landing would be (2,3)
-            // But (2,3) still has an original dark piece from setup — jump blocked
-            model.onCellClick(5, 0); model.onCellClick(4, 1); // Light step
-            model.onCellClick(2, 3); model.onCellClick(3, 2); // Dark (2,3) moves to (3,2)
-            model.onCellClick(4, 1); // select Light at (4,1)
-            // Landing square (2,3) still occupied by... wait, we just moved from (2,3)!
-            // So landing is free. But dark piece at (2,1) is still there from setup.
-            // Rethink: Light (5,0)->(4,1), Dark (2,1)->(3,0) [moves diagonally to open square]
-            // Now light (4,1) has dark at (3,0) or (3,2)?
-            // dark moved to (3,0), so dark at (3,0): jump landing = (2,-1) invalid! no jump.
-            // Try: Light (5,4)->(4,3), Dark (2,5)->(3,4)
-            // Light at (4,3), dark at (3,4): landing = (2,5) — still has dark piece from setup!
-            // (2,5): (2+5)%2==1 yes, dark piece there. So jump IS blocked.
-            model.setup(BoardModel.Game.CHECKERS);
-            model.onCellClick(5, 4); model.onCellClick(4, 3); // Light step
-            model.onCellClick(2, 5); model.onCellClick(3, 4); // Dark step (clears 2,5)
-            // Now: Light (4,3), Dark (3,4). Landing = (2,5) — empty after dark moved away.
-            // So jump should work! The test verifies it IS highlighted now.
+        @DisplayName("Jump available when landing square is clear")
+        void jump_availableWhenLandingClear() {
+            // Light (5,4)->(4,3), Dark (2,5)->(3,4) — dark vacates (2,5)
+            // Now light at (4,3) can jump dark at (3,4), landing at (2,5) which is now empty
+            model.onCellClick(5, 4); model.onCellClick(4, 3);
+            model.onCellClick(2, 5); model.onCellClick(3, 4);
             model.onCellClick(4, 3);
-            assertTrue(model.isCellHighlighted(2, 5)); // jump is possible, landing is free
+            assertTrue(model.isCellHighlighted(2, 5));
         }
     }
 

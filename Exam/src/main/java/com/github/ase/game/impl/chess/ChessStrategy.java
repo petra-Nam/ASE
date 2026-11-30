@@ -4,7 +4,6 @@ import com.github.ase.game.domain.*;
 import com.github.ase.game.ports.GameStrategy;
 import com.github.ase.game.ports.MoveRule;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class ChessStrategy implements GameStrategy {

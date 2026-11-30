@@ -3,8 +3,6 @@ package com.github.ase.game.domain;
 public enum Color {
     WHITE, BLACK, LIGHT, DARK;
 
-    public boolean isWhiteSide() { return this == WHITE || this == LIGHT; }
-
     public Color opponent() {
         return switch (this) {
             case WHITE -> BLACK;

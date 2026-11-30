@@ -9,8 +9,8 @@ import com.github.ase.game.domain.Square;
 import java.util.List;
 
 /**
- * Strategy: each game (chess, checkers) defines its own setup and rules.
- * Adding a new game = adding a new GameStrategy. No existing code changes (OCP).
+ * Contract that every game must implement.
+ * Chess and Checkers each have their own class implementing this interface.
  */
 public interface GameStrategy {
     /** Place all pieces on the board for this game. */
