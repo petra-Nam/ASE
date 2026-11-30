@@ -19,9 +19,10 @@ public class GameBoardModel implements BoardModel {
     private Board        board;
     private GameStrategy strategy;
     private Color        currentColor;
-    private Square       selected;        // currently selected square (highlighted)
-    private List<Move>   legalCache;      // legal moves for selected piece
-    private List<String> moveHistory;     // move IDs in play order
+    private Square       selected;
+    private List<Move>   legalCache;
+    private List<String> moveHistory;
+    private final List<Move> fullMoves = new ArrayList<>();
     private boolean      gameOver;
     private String       status;
 
@@ -32,16 +33,12 @@ public class GameBoardModel implements BoardModel {
         this.status      = "";
     }
 
-    // ── Factory Method: maps Game enum to strategy ────────────────────────────
-
     private GameStrategy createStrategy(Game game) {
         return switch (game) {
             case CHESS    -> new ChessStrategy();
             case CHECKERS -> new CheckersStrategy();
         };
     }
-
-    // ── BoardModel contract ───────────────────────────────────────────────────
 
     @Override
     public void setup(Game game) {
@@ -52,6 +49,7 @@ public class GameBoardModel implements BoardModel {
         selected     = null;
         legalCache   = new ArrayList<>();
         moveHistory  = new ArrayList<>();
+        fullMoves.clear();
         gameOver     = false;
         status       = strategy.playerName(currentColor) + " to move";
     }
@@ -75,7 +73,6 @@ public class GameBoardModel implements BoardModel {
         if (gameOver || strategy == null) return;
         Square clicked = new Square(row, col);
 
-        // If a piece is already selected, try to move to clicked square
         if (selected != null) {
             Move move = findMove(clicked);
             if (move != null) {
@@ -86,7 +83,6 @@ public class GameBoardModel implements BoardModel {
             }
         }
 
-        // Select the piece on the clicked square if it belongs to current player
         Piece piece = board.get(clicked);
         if (piece != null && piece.color() == currentColor) {
             selected   = clicked;
@@ -104,28 +100,29 @@ public class GameBoardModel implements BoardModel {
 
     @Override
     public void onSelectMove(String moveId) {
-        // Replay from scratch to the selected move
         if (strategy == null) return;
         int idx = moveHistory.indexOf(moveId);
         if (idx < 0) return;
 
-        // Rebuild board state up to and including idx
         board = new Board();
         strategy.setup(board);
         currentColor = strategy.startingColor();
-        gameOver = false;
+        gameOver     = false;
 
-        // We need to store actual Move objects - rebuild from stored history
-        // Since we only have IDs, replay using the stored full moves list
         for (int i = 0; i <= idx && i < fullMoves.size(); i++) {
             Move m = fullMoves.get(i);
             strategy.applyMove(m, board);
             if (strategy.isGameOver(board, currentColor)) {
                 gameOver = true;
-                status = strategy.playerName(currentColor) + " wins!";
+                status   = strategy.winner(board, currentColor) + " wins!";
             }
             currentColor = currentColor.opponent();
         }
+
+        if (!gameOver) {
+            status = buildStatus(currentColor);
+        }
+
         selected   = null;
         legalCache = new ArrayList<>();
     }
@@ -138,9 +135,7 @@ public class GameBoardModel implements BoardModel {
     @Override
     public String getStatus() { return status; }
 
-    // ── Internal helpers ─────────────────────────────────────────────────────
-
-    private final List<Move> fullMoves = new ArrayList<>();
+    // ── Internal helpers ──────────────────────────────────────────────────────
 
     private Move findMove(Square to) {
         for (Move m : legalCache) if (m.to().equals(to)) return m;
@@ -157,7 +152,17 @@ public class GameBoardModel implements BoardModel {
             status   = strategy.winner(board, currentColor) + " wins!";
         } else {
             currentColor = currentColor.opponent();
-            status = strategy.playerName(currentColor) + " to move";
+            status = buildStatus(currentColor);
         }
     }
+
+    /** Builds the status line for the given color's turn, including check detection for chess. */
+    private String buildStatus(Color color) {
+        String playerName = strategy.playerName(color);
+        if (strategy instanceof ChessStrategy chess && chess.isInCheck(color, board)) {
+            return playerName + " is in Check!";
+        }
+        return playerName + " to move";
+    }
 }
+

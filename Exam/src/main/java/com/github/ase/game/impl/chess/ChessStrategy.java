@@ -11,7 +11,6 @@ public class ChessStrategy implements GameStrategy {
 
     @Override
     public void setup(Board board) {
-        // Black back rank (row 0)
         String[] backRank = {"R","N","B","Q","K","B","N","R"};
         for (int c = 0; c < 8; c++) {
             board.put(new Square(0, c), new Piece(Color.BLACK, backRank[c]));
@@ -34,12 +33,10 @@ public class ChessStrategy implements GameStrategy {
         Piece piece = board.get(move.from());
         board.remove(move.from());
         board.put(move.to(), piece);
-        // no pawn promotion per exam rules
     }
 
     @Override
     public boolean isGameOver(Board board, Color justMoved) {
-        // Game over when the opponent's king is gone (was just captured)
         Color opponent = justMoved.opponent();
         for (int r = 0; r < 8; r++)
             for (int c = 0; c < 8; c++) {
@@ -47,6 +44,35 @@ public class ChessStrategy implements GameStrategy {
                 if (p != null && p.color() == opponent && p.type().equals("K")) return false;
             }
         return true;
+    }
+
+    /** Returns true if the given color's king is currently attacked by any opponent piece. */
+    public boolean isInCheck(Color color, Board board) {
+        Square kingSquare = findKing(color, board);
+        if (kingSquare == null) return false;
+        Color opponent = color.opponent();
+        for (int r = 0; r < 8; r++) {
+            for (int c = 0; c < 8; c++) {
+                Piece p = board.get(new Square(r, c));
+                if (p == null || p.color() != opponent) continue;
+                MoveRule rule = ChessMoveRuleFactory.forType(p.type());
+                List<Move> attacks = rule.legalMoves(new Square(r, c), p, board);
+                for (Move m : attacks) {
+                    if (m.to().equals(kingSquare)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private Square findKing(Color color, Board board) {
+        for (int r = 0; r < 8; r++)
+            for (int c = 0; c < 8; c++) {
+                Piece p = board.get(new Square(r, c));
+                if (p != null && p.color() == color && p.type().equals("K"))
+                    return new Square(r, c);
+            }
+        return null;
     }
 
     @Override
@@ -60,3 +86,4 @@ public class ChessStrategy implements GameStrategy {
     @Override
     public String playerName(Color color) { return color.displayName(); }
 }
+
